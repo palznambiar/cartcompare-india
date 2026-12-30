@@ -1,0 +1,13 @@
+{
+  "name": "cartcompare-india",
+  "version": "1.0.0",
+  "description": "Pincode-based line-by-line grocery price comparator for Zepto, Swiggy Instamart, BigBasket, JioMart, and Blinkit with fee-aware split-cart optimization.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

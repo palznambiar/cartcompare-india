@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CartCompare India — Zepto, Instamart, BigBasket, JioMart &amp; Blinkit Price Comparator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c2420'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='18'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Compare grocery prices line by line across Zepto, Swiggy Instamart, BigBasket, JioMart, and Blinkit by pincode with fee-aware split-cart optimization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">₹</div>
+        <div>
+          <h1>CartCompare India</h1>
+          <div class="brand-sub">Zepto · Instamart · BigBasket · JioMart · Blinkit</div>
+        </div>
+      </div>
+
+      <form id="pincodeForm" class="pincode-bar">
+        <div class="pincode-input-wrap">
+          <span class="pin-label">Pincode</span>
+          <input id="pincodeInput" class="pincode-input" type="text" inputmode="numeric" maxlength="6" placeholder="560034" aria-label="6-digit Indian pincode" />
+        </div>
+        <select id="providerSelect" class="btn btn-secondary" aria-label="Price data source" style="padding:7px 10px">
+          <option value="tinyfetch">TinyFish Fetch (Fast / Free)</option>
+          <option value="tinyfish">TinyFish Agent (Deep)</option>
+          <option value="firecrawl">Firecrawl v2</option>
+          <option value="demo">Demo Prices (Instant)</option>
+        </select>
+        <button id="fetchBtn" type="submit" class="btn btn-primary">Compare Prices</button>
+        <button id="openFeeBtn" type="button" class="btn btn-secondary">Fees &amp; Passes</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="noticeBanner" class="notice"></div>
+
+    <div class="location-strip">
+      <div id="locationMeta" class="location-meta"></div>
+      <div id="quickPins" class="chip-row"></div>
+    </div>
+
+    <section aria-label="Buying strategy comparison">
+      <div id="strategyGrid" class="strategy-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Where to Buy — Economical Plan</h2>
+          <div id="planSub" class="panel-sub">Select a strategy above to view the store-by-store split</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="openBulkBtn" type="button" class="btn btn-secondary btn-sm">Paste Shopping List</button>
+          <button id="exportCsvBtn" type="button" class="btn btn-secondary btn-sm">Export CSV</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="planGrid" class="plan-grid"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Line-by-Line Price Comparison</h2>
+          <div class="panel-sub">Click any cell to enter a live price override or mark out of stock. Highlighted cells mark the lowest price on that row.</div>
+        </div>
+        <button id="clearOverridesBtn" type="button" class="btn btn-ghost btn-sm">Reset Manual Edits</button>
+      </div>
+      <div class="panel-body" style="border-bottom:1px solid var(--border)">
+        <div class="search-wrap">
+          <input id="itemSearch" class="input" type="text" placeholder="Add grocery item (e.g., Amul Milk, Atta 5kg, Paneer, Onion, Eggs)…" autocomplete="off" />
+          <button id="addSearchBtn" type="button" class="btn btn-primary">Add Item</button>
+          <div id="suggestions" class="suggestions"></div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="compareHead"></thead>
+          <tbody id="compareBody"></tbody>
+          <tfoot id="compareFoot"></tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bulk Paste Modal -->
+  <div id="bulkModal" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="bulkTitle">Paste Your Shopping List</h3>
+        <button id="closeBulkBtn" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px;color:var(--ink-secondary)">
+          Enter one item per line (add <code>x 2</code> or a number at the end for quantity):
+        </div>
+        <textarea id="bulkTextarea" class="input" placeholder="Amul Milk 500ml x 2&#10;Aashirvaad Atta 5kg&#10;Paneer 200g&#10;Onion 1kg x 2&#10;Coffee 100g"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="parseBulkBtn" type="button" class="btn btn-primary">Add &amp; Compare All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Price Override Modal -->
+  <div id="editModal" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header">
+        <h3 id="editModalTitle">Edit Price</h3>
+        <button id="closeEditBtn" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div class="modal-body">
+        <div id="editModalItem" style="font-size:13px;color:var(--ink-secondary)"></div>
+        <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600">
+          Live Unit Price (₹)
+          <input id="editPriceInput" type="number" min="1" class="input mono" placeholder="e.g. 249" />
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+          <input id="editOosCheckbox" type="checkbox" />
+          Mark as Out of Stock at this pincode
+        </label>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between">
+        <button id="clearEditBtn" type="button" class="btn btn-ghost btn-sm">Reset Override</button>
+        <button id="saveEditBtn" type="button" class="btn btn-primary">Save Live Price</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fees & Memberships Modal -->
+  <div id="feeModal" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="feeTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="feeTitle">Delivery Fees &amp; Memberships</h3>
+        <button id="closeFeeBtn" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12.5px;color:var(--ink-secondary)">
+          Adjust fees to match your passes (Zepto Pass, Swiggy One, BB Star, JioMart). The split-cart optimizer recalculates immediately.
+        </div>
+        <div id="feeRows"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveFeeBtn" type="button" class="btn btn-primary">Apply Fees</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
